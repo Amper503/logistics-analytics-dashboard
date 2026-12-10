@@ -1,0 +1,19 @@
+services:
+  - type: web
+    name: aduanas-demo-pdv
+    runtime: node
+    plan: free
+    buildCommand: npm ci --omit=dev && npm test
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: DEMO_MODE
+        value: "true"
+      - key: NODE_VERSION
+        value: "22"
+      - key: SYNAPSE_USER
+        sync: false
+      - key: SYNAPSE_PASSWORD
+        sync: false
+      - key: REFRESH_INTERVAL_MS
+        value: "10000"

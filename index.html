@@ -1,0 +1,1125 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DEMO · Productividad Aduanera PDV</title>
+<script src="assets/chart.js"></script>
+<style>
+:root {
+  --bg-void: #0d0710;
+  --bg-surface: #160c1b;
+  --panel-bg: #1e1024;
+  --panel-elev: #291631;
+  --border-subtle: #3d2148;
+  --border-active: #f85a5a;
+
+  --demo-coral: #f85a5a;
+  --demo-crimson: #d91e36;
+  --demo-burgundy: #5e0b22;
+  --demo-plum: #3b0d6e;
+  --demo-lavender: #a78bfa;
+  --demo-soft-rose: #fda4af;
+
+  --tx-main: #fff8f9;
+  --tx-sec: #d8c7d2;
+  --tx-dim: #9b8394;
+}
+
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  color: var(--tx-main);
+  font-family: "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  font-size: 13px;
+  line-height: 1.45;
+  min-height: 100vh;
+  padding: 16px;
+  background:
+    radial-gradient(circle at 6% 2%, rgba(248, 90, 90, 0.16), transparent 36%),
+    radial-gradient(circle at 94% 6%, rgba(94, 11, 34, 0.35), transparent 40%),
+    linear-gradient(165deg, #0b060d 0%, #160c1b 55%, #100814 100%);
+}
+
+.mono {
+  font-family: ui-monospace, "JetBrains Mono", Consolas, monospace;
+  font-variant-numeric: tabular-nums;
+}
+
+svg.px-ic {
+  width: 18px;
+  height: 18px;
+  image-rendering: pixelated;
+  shape-rendering: crispEdges;
+  vertical-align: middle;
+  flex: none;
+}
+
+@keyframes pxFloat {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-2px); }
+}
+
+.px-float { animation: pxFloat 2.4s steps(2) infinite; }
+
+.hud-card {
+  background: linear-gradient(180deg, rgba(34, 18, 42, 0.94) 0%, rgba(21, 11, 26, 0.97) 100%);
+  border: 1.5px solid var(--border-subtle);
+  border-radius: 8px;
+  padding: 14px 16px;
+  position: relative;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.45);
+}
+
+.hud-card::after {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: 14px;
+  width: 42px;
+  height: 3px;
+  background: var(--demo-coral);
+  border-radius: 0 0 2px 2px;
+}
+
+.card-head {
+  margin: 0 0 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.card-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 800;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: var(--tx-main);
+}
+
+.top-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  padding: 13px 18px;
+  border-radius: 10px;
+  background: linear-gradient(90deg, rgba(94, 11, 34, 0.72) 0%, rgba(28, 15, 35, 0.96) 45%, rgba(34, 18, 42, 0.96) 100%);
+  border: 1.5px solid rgba(248, 90, 90, 0.45);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5);
+  margin-bottom: 14px;
+}
+
+.brand-wrap {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+
+.demo-logo-box {
+  background: var(--demo-coral);
+  color: #ffffff;
+  font-weight: 800;
+  font-style: italic;
+  font-size: 22px;
+  letter-spacing: -0.8px;
+  padding: 6px 15px 8px;
+  border-radius: 6px;
+  box-shadow: 0 4px 14px rgba(248, 90, 90, 0.42);
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  user-select: none;
+}
+
+.brand-info h1 {
+  margin: 0;
+  font-size: 15.5px;
+  font-weight: 800;
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.brand-info small {
+  display: block;
+  margin-top: 2px;
+  font-size: 11.5px;
+  color: var(--tx-sec);
+}
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  flex-wrap: wrap;
+}
+
+.status-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border-radius: 6px;
+  background: rgba(13, 7, 16, 0.78);
+  border: 1px solid rgba(248, 90, 90, 0.35);
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--tx-main);
+}
+
+.led {
+  width: 9px;
+  height: 9px;
+  border-radius: 2px;
+  background: var(--tx-dim);
+  flex: none;
+}
+
+.led.ok { background: var(--demo-coral); box-shadow: 0 0 9px var(--demo-coral); }
+.led.sy { background: var(--demo-lavender); animation: blinkLed 0.65s steps(2) infinite; }
+.led.er { background: var(--demo-crimson); box-shadow: 0 0 9px var(--demo-crimson); }
+
+@keyframes blinkLed { 50% { opacity: 0.25; } }
+
+button {
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--tx-main);
+  background: var(--panel-elev);
+  border: 1.5px solid var(--border-subtle);
+  border-radius: 6px;
+  padding: 7px 12px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: all 0.14s ease;
+}
+
+button:hover {
+  border-color: var(--demo-coral);
+  background: #351b40;
+  transform: translateY(-1px);
+}
+
+button.btn-primary {
+  background: linear-gradient(180deg, var(--demo-coral) 0%, var(--demo-crimson) 100%);
+  border-color: rgba(255, 255, 255, 0.25);
+  color: #ffffff;
+}
+
+button.btn-primary:hover { filter: brightness(1.07); }
+
+button.chip-btn {
+  padding: 4px 9px;
+  font-size: 10.5px;
+  border-radius: 999px;
+  background: rgba(13, 7, 16, 0.7);
+}
+
+button.chip-btn.active {
+  background: var(--demo-coral);
+  border-color: #ffffff;
+  color: #ffffff;
+}
+
+.badge-count {
+  background: var(--demo-coral);
+  color: #ffffff;
+  border-radius: 999px;
+  padding: 1px 7px;
+  font-size: 10.5px;
+  font-weight: 800;
+}
+
+.filters-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: flex-end;
+}
+
+.filters-row label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 10.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  color: var(--demo-soft-rose);
+}
+
+select, input {
+  background: #0f0812;
+  color: var(--tx-main);
+  border: 1.5px solid var(--border-subtle);
+  border-radius: 6px;
+  padding: 7px 10px;
+  font-family: inherit;
+  font-size: 12px;
+  min-width: 126px;
+  color-scheme: dark;
+}
+
+select:focus, input:focus {
+  outline: none;
+  border-color: var(--demo-coral);
+}
+
+.range-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+  padding-top: 10px;
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.quick-ranges {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.yoy-compare-pill {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--demo-lavender);
+  background: rgba(59, 13, 110, 0.45);
+  border: 1px solid rgba(167, 139, 250, 0.45);
+  padding: 4px 10px;
+  border-radius: 999px;
+}
+
+#apiDrawer {
+  display: none;
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 7px;
+  background: rgba(13, 7, 16, 0.9);
+  border: 1px solid rgba(248, 90, 90, 0.4);
+}
+
+#apiDrawer.open { display: block; }
+
+.preset-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+.preset-pill {
+  font-size: 11px;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: rgba(94, 11, 34, 0.45);
+  border: 1px solid rgba(248, 90, 90, 0.45);
+}
+
+.dismiss-banner {
+  display: none;
+  margin-top: 10px;
+  padding: 9px 12px;
+  border-radius: 6px;
+  font-size: 11.5px;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+.dismiss-banner.on { display: flex; }
+
+#errBanner {
+  background: rgba(94, 11, 34, 0.85);
+  border: 1px solid var(--demo-coral);
+  color: #ffe4e6;
+}
+
+#compatBanner {
+  background: rgba(59, 13, 110, 0.58);
+  border: 1px solid var(--demo-lavender);
+  color: #f3e8ff;
+}
+
+.banner-close {
+  padding: 2px 8px;
+  font-size: 12px;
+  line-height: 1.2;
+  background: rgba(13, 7, 16, 0.65);
+  border: 1px solid rgba(255, 255, 255, 0.25);
+  color: #ffffff;
+  border-radius: 4px;
+  flex: none;
+}
+
+.banner-close:hover {
+  background: var(--demo-coral);
+  border-color: #ffffff;
+}
+
+.bento-grid {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 14px;
+  margin-top: 14px;
+}
+
+.col-2 { grid-column: span 2; }
+.col-3 { grid-column: span 3; }
+.col-4 { grid-column: span 4; }
+.col-5 { grid-column: span 5; }
+.col-6 { grid-column: span 6; }
+.col-7 { grid-column: span 7; }
+.col-8 { grid-column: span 8; }
+.col-12 { grid-column: span 12; }
+
+.kpi-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+}
+
+.kpi-lbl {
+  font-size: 10.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.45px;
+  color: var(--tx-sec);
+}
+
+.kpi-num {
+  font-size: 22px;
+  font-weight: 800;
+  color: #ffffff;
+  margin: 2px 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.kpi-num.sm {
+  font-size: 12px;
+  min-height: 32px;
+  display: flex;
+  align-items: center;
+  color: var(--demo-coral);
+}
+
+.kpi-meta {
+  font-size: 11px;
+  color: var(--tx-sec);
+  display: flex;
+  justify-content: space-between;
+  gap: 6px;
+  margin-bottom: 8px;
+  flex-wrap: wrap;
+}
+
+.delta-tag {
+  font-weight: 800;
+  color: var(--demo-coral);
+}
+
+.delta-tag.neg { color: var(--demo-soft-rose); opacity: 0.85; }
+.delta-tag.neu { color: var(--tx-dim); }
+
+.seg-bar {
+  height: 9px;
+  background: #0d0710;
+  border: 1px solid var(--border-subtle);
+  border-radius: 3px;
+  overflow: hidden;
+}
+
+.seg-bar > i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: repeating-linear-gradient(
+    90deg,
+    var(--bar-c, var(--demo-coral)) 0 8px,
+    rgba(13, 7, 16, 0.35) 8px 10px
+  );
+  transition: width 0.55s steps(16);
+}
+
+.corridor-strip {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 10px;
+}
+
+.corridor-box {
+  background: rgba(13, 7, 16, 0.72);
+  border: 1.5px solid var(--border-subtle);
+  border-radius: 7px;
+  padding: 11px 13px;
+  cursor: pointer;
+  transition: all 0.14s ease;
+}
+
+.corridor-box:hover, .corridor-box.active {
+  border-color: var(--demo-coral);
+  background: rgba(94, 11, 34, 0.38);
+  transform: translateY(-2px);
+}
+
+.corridor-hd {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11px;
+  font-weight: 800;
+  color: var(--demo-coral);
+  text-transform: uppercase;
+  margin-bottom: 4px;
+}
+
+.corridor-val {
+  font-size: 18px;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.corridor-sub {
+  font-size: 11px;
+  color: var(--tx-sec);
+  margin-top: 2px;
+}
+
+.chart-wrap {
+  position: relative;
+  height: 280px;
+}
+
+.rk-item {
+  padding: 8px 10px;
+  border-radius: 6px;
+  background: rgba(13, 7, 16, 0.62);
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all 0.12s ease;
+}
+
+.rk-item:hover { border-color: rgba(248, 90, 90, 0.45); background: rgba(94, 11, 34, 0.25); }
+.rk-item.on { border-color: var(--demo-coral); background: rgba(94, 11, 34, 0.45); }
+
+.rk-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.rk-left {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+}
+
+.rk-num {
+  font-size: 10.5px;
+  font-weight: 800;
+  color: var(--demo-coral);
+}
+
+.rk-name {
+  font-weight: 700;
+  font-size: 12px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.rk-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+}
+
+.rk-mom {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--demo-lavender);
+}
+
+.rk-pdv {
+  font-weight: 800;
+  font-size: 12.5px;
+  color: #ffffff;
+}
+
+.rk-sub {
+  margin-top: 4px;
+  font-size: 10.5px;
+  color: var(--tx-sec);
+  display: flex;
+  justify-content: space-between;
+}
+
+.table-box {
+  overflow: auto;
+  max-height: 360px;
+  border: 1.5px solid var(--border-subtle);
+  border-radius: 7px;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 12px;
+}
+
+th {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  background: var(--demo-burgundy);
+  color: #ffffff;
+  font-size: 10.5px;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  text-align: left;
+  padding: 9px 10px;
+  border-bottom: 2px solid var(--demo-coral);
+  white-space: nowrap;
+}
+
+td {
+  padding: 7px 10px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.07);
+  white-space: nowrap;
+  max-width: 250px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+tr:hover td { background: rgba(94, 11, 34, 0.25); }
+tr.row-selected td { background: rgba(248, 90, 90, 0.24); }
+tr.clickable-row { cursor: pointer; }
+
+.pill-reg {
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-size: 10px;
+  font-weight: 800;
+}
+
+.pill-reg.IMPO { background: var(--demo-plum); color: #f3e8ff; border: 1px solid var(--demo-lavender); }
+.pill-reg.EXPO { background: var(--demo-coral); color: #ffffff; }
+.num-right { text-align: right; font-weight: 800; font-variant-numeric: tabular-nums; }
+.cliente_demo-mark { color: var(--demo-coral); font-weight: 800; }
+
+.tag-pill {
+  background: rgba(94, 11, 34, 0.55);
+  border: 1px solid rgba(248, 90, 90, 0.45);
+  color: #ffffff;
+  border-radius: 999px;
+  padding: 2px 10px;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.meta-badge-ok {
+  background: rgba(59, 13, 110, 0.7);
+  border: 1px solid var(--demo-lavender);
+  color: #f3e8ff;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-size: 10.5px;
+  font-weight: 800;
+}
+
+.meta-badge-low {
+  background: rgba(94, 11, 34, 0.85);
+  border: 1px solid var(--demo-coral);
+  color: #ffe4e6;
+  padding: 2px 7px;
+  border-radius: 4px;
+  font-size: 10.5px;
+  font-weight: 800;
+}
+
+#toastHost {
+  position: fixed;
+  right: 16px;
+  bottom: 16px;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-width: 360px;
+  pointer-events: none;
+}
+
+.toast-box {
+  pointer-events: auto;
+  background: rgba(22, 12, 27, 0.98);
+  border: 1.5px solid var(--border-subtle);
+  border-left: 4px solid var(--demo-coral);
+  border-radius: 7px;
+  padding: 10px 12px;
+  box-shadow: 0 12px 28px rgba(0, 0, 0, 0.6);
+}
+
+.toast-top {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: 800;
+  font-size: 12px;
+  color: #ffffff;
+}
+
+.toast-msg {
+  font-size: 11.5px;
+  color: var(--tx-sec);
+  margin-top: 3px;
+}
+
+#liveFeedDrawer {
+  display: none;
+  position: fixed;
+  top: 76px;
+  right: 16px;
+  width: 360px;
+  max-width: calc(100vw - 32px);
+  max-height: 430px;
+  z-index: 9500;
+  background: rgba(22, 12, 27, 0.98);
+  border: 1.5px solid var(--demo-coral);
+  border-radius: 9px;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.72);
+  flex-direction: column;
+  overflow: hidden;
+}
+
+#liveFeedDrawer.open { display: flex; }
+
+.drawer-hd {
+  padding: 10px 14px;
+  background: var(--demo-burgundy);
+  border-bottom: 1px solid rgba(248, 90, 90, 0.4);
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 11.5px;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.drawer-bd {
+  padding: 10px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.feed-row {
+  background: rgba(34, 18, 42, 0.92);
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-size: 11.5px;
+}
+
+@media (max-width: 1100px) {
+  .col-2 { grid-column: span 4; }
+  .col-8, .col-7, .col-6, .col-5, .col-4 { grid-column: span 12; }
+  .corridor-strip { grid-template-columns: repeat(2, 1fr); }
+}
+
+@media (max-width: 600px) {
+  .col-2 { grid-column: span 12; }
+  .corridor-strip { grid-template-columns: 1fr; }
+}
+
+body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  opacity: .12;
+  background-image: repeating-linear-gradient(0deg, transparent 0 3px, rgba(225, 174, 255, .10) 4px), linear-gradient(90deg, rgba(167,139,250,.05) 1px, transparent 1px), linear-gradient(rgba(167,139,250,.05) 1px, transparent 1px);
+  background-size: auto, 24px 24px, 24px 24px;
+}
+body > * { position: relative; z-index: 1; }
+.hud-card { border-radius: 5px; box-shadow: 0 0 0 1px rgba(167,139,250,.06), 0 12px 30px rgba(0,0,0,.42), inset 0 1px rgba(255,255,255,.035); }
+.kpi-top { min-height: 25px; }
+.kpi-lbl { color: #cbb7ff; letter-spacing: .8px; }
+.kpi-num { text-shadow: 0 0 14px rgba(167,139,250,.18); }
+.kpi-num.sm { color: #ff737a; }
+.card-title { text-shadow: 0 0 12px rgba(248,90,90,.12); }
+button:focus-visible, select:focus-visible, input:focus-visible, .corridor-box:focus-visible { outline: 2px solid var(--demo-lavender); outline-offset: 2px; }
+.manager-chart-wrap { position: relative; height: 370px; }
+#cGestPdv, #cGestOrders { cursor: crosshair; }
+.selection-chip { display: none; padding: 4px 9px; border: 1px solid var(--demo-lavender); color: #e8ddff; background: rgba(59,13,110,.55); border-radius: 4px; font: 700 10px ui-monospace, monospace; }
+.selection-chip.on { display: inline-flex; }
+@media (max-width: 1100px) { .col-3 { grid-column: span 6; } }
+@media (max-width: 600px) { .col-3 { grid-column: span 12; } .manager-chart-wrap { height: 320px; } }
+
+
+.table-pagination { display: flex; align-items: center; justify-content: flex-end; gap: 9px; margin-top: 8px; color: var(--tx-sec); font-size: 11px; }
+.table-pagination button { padding: 5px 9px; }
+.table-pagination button:disabled { opacity: .4; cursor: not-allowed; transform: none; }
+
+#openService { color: #ddcfff; padding: 5px; }
+.trend-layout { display:grid; grid-template-columns:minmax(155px,23%) minmax(0,1fr); gap:15px; }
+.product-panel,.chart-wrap { min-width:0; } .product-tiles { display:flex; flex-direction:column; height:252px; gap:3px; margin-top:8px; }
+.tile-split { display:flex; gap:3px; min-width:0; min-height:0; }
+.product-tile { color:white; padding:5px; min-width:0; overflow:hidden; font-size:10px; text-align:left; line-height:1.15; border:0; }
+.product-tile strong,.product-tile span { display:block; overflow:hidden; text-overflow:ellipsis; }
+.product-tile span { margin-top:4px; font-variant-numeric:tabular-nums; } .product-tile[aria-pressed=true] { outline:2px solid white; outline-offset:-2px; }
+.detail-picker { display:flex; gap:8px; align-items:center; justify-content:flex-end; color:var(--tx-sec); margin-top:7px; font-size:11px; }
+.detail-picker select { width:auto; } .manager-list { max-height:355px; overflow:auto; }
+.manager-row { display:grid; grid-template-columns:minmax(130px,1fr) minmax(40px,.8fr) auto; width:100%; align-items:center; gap:8px; border:none; border-bottom:1px solid #392d40; padding:7px 4px; background:transparent; text-align:left; color:#fff; }
+.manager-row[aria-pressed=true] { background:#44283e; } .manager-row .bar { display:block; min-width:2px; height:9px; background:#a78bfa; }
+.manager-row small { color:var(--tx-sec); } .manager-row b { font-variant-numeric:tabular-nums; text-align:right; }
+.empty-note { color:var(--tx-sec); font-size:12px; padding:8px; } #dashboard[aria-busy=true] .seg-bar { opacity:.25; }
+@media(max-width:700px){.trend-layout{grid-template-columns:1fr}.product-tiles{height:160px}.manager-row{grid-template-columns:minmax(110px,1fr) minmax(25px,.35fr) auto}.chart-wrap{height:280px}}
+  .hud-card,.card-head,.filters-row label,.brand-info { min-width:0; }
+  .chart-wrap canvas { max-width:100%; }
+  @media(max-width:700px) {
+    .top-actions,.range-bar,.status-chip,.filters-row select,.filters-row label,.card-head > * { max-width:100%; }
+    .card-head,.table-pagination { flex-wrap:wrap; }
+    .filters-row select { width:100%; }
+    #yoyRangeBadge,.tag-pill,.status-chip { white-space:normal; overflow-wrap:anywhere; }
+    .filters-row label { flex:1 1 144px; }
+    .product-tile { overflow-wrap:anywhere; }
+  }
+</style>
+<script src="assets/metrics.js"></script>
+</head>
+<body>
+<div style="padding:8px;text-align:center;background:#17354c;color:#fff;font:13px sans-serif">Demo de portafolio: datos ficticios y puntajes ilustrativos. No contiene información de producción.</div>
+
+<svg width="0" height="0" style="position:absolute;visibility:hidden" aria-hidden="true"><defs>
+  <symbol id="px-truck" viewBox="0 0 16 16" shape-rendering="crispEdges">
+    <rect x="1" y="4" width="9" height="7" fill="#f85a5a"/><rect x="10" y="6" width="4" height="5" fill="#fff8f9"/><rect x="11" y="7" width="2" height="2" fill="#5e0b22"/><rect x="3" y="11" width="2" height="2" fill="#a78bfa"/><rect x="11" y="11" width="2" height="2" fill="#a78bfa"/>
+  </symbol>
+  <symbol id="px-trophy" viewBox="0 0 16 16" shape-rendering="crispEdges">
+    <rect x="4" y="2" width="8" height="6" fill="#f85a5a"/><rect x="2" y="3" width="2" height="3" fill="#fda4af"/><rect x="12" y="3" width="2" height="3" fill="#fda4af"/><rect x="6" y="8" width="4" height="2" fill="#a78bfa"/><rect x="4" y="12" width="8" height="2" fill="#fff8f9"/>
+  </symbol>
+  <symbol id="px-chart" viewBox="0 0 16 16" shape-rendering="crispEdges">
+    <rect x="2" y="13" width="12" height="2" fill="#d8c7d2"/><rect x="3" y="8" width="2" height="5" fill="#a78bfa"/><rect x="7" y="4" width="2" height="9" fill="#f85a5a"/><rect x="11" y="6" width="2" height="7" fill="#fff8f9"/>
+  </symbol>
+  <symbol id="px-box" viewBox="0 0 16 16" shape-rendering="crispEdges">
+    <rect x="3" y="2" width="10" height="3" fill="#fda4af"/><rect x="2" y="5" width="12" height="8" fill="#f85a5a"/><rect x="7" y="2" width="2" height="7" fill="#fff8f9"/><rect x="2" y="12" width="12" height="2" fill="#5e0b22"/>
+  </symbol>
+  <symbol id="px-scale" viewBox="0 0 16 16" shape-rendering="crispEdges">
+    <rect x="7" y="2" width="2" height="11" fill="#f85a5a"/><rect x="3" y="4" width="10" height="2" fill="#a78bfa"/><rect x="2" y="6" width="3" height="2" fill="#fff8f9"/><rect x="11" y="6" width="3" height="2" fill="#fff8f9"/><rect x="4" y="13" width="8" height="2" fill="#5e0b22"/>
+  </symbol>
+  <symbol id="px-globe" viewBox="0 0 16 16" shape-rendering="crispEdges">
+    <rect x="4" y="2" width="8" height="12" fill="#3b0d6e"/><rect x="2" y="4" width="12" height="8" fill="#3b0d6e"/><rect x="4" y="4" width="4" height="3" fill="#f85a5a"/><rect x="8" y="8" width="4" height="3" fill="#a78bfa"/>
+  </symbol>
+  <symbol id="px-bell" viewBox="0 0 16 16" shape-rendering="crispEdges">
+    <rect x="6" y="2" width="4" height="2" fill="#f85a5a"/><rect x="4" y="4" width="8" height="6" fill="#fff8f9"/><rect x="2" y="10" width="12" height="2" fill="#f85a5a"/><rect x="7" y="12" width="2" height="2" fill="#a78bfa"/>
+  </symbol>
+  <symbol id="px-sync" viewBox="0 0 16 16" shape-rendering="crispEdges">
+    <rect x="8" y="1" width="3" height="3" fill="#f85a5a"/><rect x="6" y="4" width="4" height="3" fill="#fda4af"/><rect x="4" y="7" width="8" height="2" fill="#fff8f9"/><rect x="6" y="9" width="4" height="3" fill="#a78bfa"/><rect x="5" y="12" width="3" height="3" fill="#f85a5a"/>
+  </symbol>
+  <symbol id="px-plug" viewBox="0 0 16 16" shape-rendering="crispEdges">
+    <rect x="4" y="2" width="2" height="4" fill="#a78bfa"/><rect x="10" y="2" width="2" height="4" fill="#a78bfa"/><rect x="3" y="6" width="10" height="5" fill="#f85a5a"/><rect x="7" y="11" width="2" height="3" fill="#fff8f9"/>
+  </symbol>
+  <symbol id="px-download" viewBox="0 0 16 16" shape-rendering="crispEdges">
+    <rect x="7" y="2" width="2" height="7" fill="#fff8f9"/><rect x="5" y="7" width="6" height="2" fill="#fff8f9"/><rect x="2" y="12" width="12" height="2" fill="#f85a5a"/>
+  </symbol>
+  <symbol id="px-clipboard" viewBox="0 0 16 16" shape-rendering="crispEdges">
+    <rect x="6" y="1" width="4" height="2" fill="#f85a5a"/><rect x="3" y="3" width="10" height="12" fill="#5e0b22"/><rect x="4" y="4" width="8" height="10" fill="#fff8f9"/><rect x="5" y="6" width="6" height="1" fill="#5e0b22"/><rect x="5" y="8" width="6" height="1" fill="#5e0b22"/>
+  </symbol>
+</defs></svg>
+
+<header class="top-bar">
+  <div class="brand-wrap">
+    <div class="demo-logo-box"><svg class="px-ic px-float"><use href="#px-truck"/></svg><span>demo</span></div>
+    <div class="brand-info">
+      <h1>DEMO OPS · Centro de Mando PDV</h1>
+      <small>Productividad aduanera · Centro, Norte y Sur</small>
+    </div>
+  </div>
+  <div class="top-actions">
+    <div class="status-chip" role="status" aria-live="polite"><span id="connLed" class="led"></span><span id="connTxt">Conectando con Synapse…</span></div>
+    <button id="btnLiveFeed" title="Notificaciones y cambios detectados en vivo">
+      <svg class="px-ic"><use href="#px-bell"/></svg>
+      <span>En Vivo</span>
+      <span id="liveBadge" class="badge-count">0</span>
+    </button>
+    <button id="btnApiCfg"><svg class="px-ic"><use href="#px-plug"/></svg><span>API</span></button>
+  </div>
+</header>
+
+<div id="liveFeedDrawer">
+  <div class="drawer-hd">
+    <span style="display:flex;align-items:center;gap:6px"><svg class="px-ic"><use href="#px-bell"/></svg>Bitácora en Vivo · Synapse</span>
+    <button id="btnClearFeed" style="padding:4px 8px;font-size:10.5px">Limpiar</button>
+  </div>
+  <div id="liveFeedList" class="drawer-bd">
+    <div class="feed-row" style="color:var(--tx-sec)">Monitoreando actualizaciones de órdenes…</div>
+  </div>
+</div>
+
+<section class="hud-card">
+  <div class="filters-row">
+    <label>Fecha de registro · Desde<input type="date" id="fFrom"></label>
+    <label>Fecha de registro · Hasta<input type="date" id="fTo"></label>
+    <label>Tipo de Producto<select id="fProd"><option value="TODOS">Todos</option></select></label>
+    <label>Sede<select id="fSede"><option value="TODOS">Todas</option><option>CENTRO</option><option>NORTE</option><option>SUR</option></select></label>
+    <label>Gestor PDV<select id="fGest"><option value="TODOS">Todos</option></select></label>
+    <label>Régimen<select id="fRegCode"><option value="TODOS">Todos</option></select></label>
+    <label>Tipo de régimen<select id="fReg"><option value="TODOS">IMPO + EXPO</option><option>IMPO</option><option>EXPO</option></select></label>
+    <button id="btnClr">Limpiar</button>
+    <button id="btnRef"><svg class="px-ic"><use href="#px-sync"/></svg>Refrescar</button>
+    <button id="btnCsv" class="btn-primary"><svg class="px-ic"><use href="#px-download"/></svg>Exportar CSV</button>
+  </div>
+
+  <div class="range-bar">
+    <div class="quick-ranges">
+      <span style="font-size:10.5px;font-weight:800;color:var(--tx-sec);text-transform:uppercase">Rangos rápidos:</span>
+      <button class="chip-btn" data-range="TODAY">Hoy</button>
+      <button class="chip-btn" data-range="D1_5">1 al 5 del Mes</button>
+      <button class="chip-btn" data-range="MTD">Mes Actual (MTD)</button>
+      <button class="chip-btn" data-range="LAST30">Últimos 30 días</button>
+      <button class="chip-btn" data-range="LAST6M">Últimos 6 meses</button>
+      <button class="chip-btn" data-range="LAST12M">Últimos 12 meses</button>
+      <button class="chip-btn" data-range="CONTROL" title="30/11/2025 al 30/11/2026">Rango de control</button>
+      <button class="chip-btn" data-range="YTD">Año en Curso (YTD)</button>
+    </div>
+    <span class="yoy-compare-pill mono" id="yoyRangeBadge">Comparativo YoY: —</span>
+  </div>
+
+  <div id="apiDrawer">
+    <div style="font-size:11.5px;color:var(--tx-sec);margin-bottom:8px;font-weight:600">
+      Enlace del nuevo servicio de PDV en Render
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+      <input id="apiUrlInput" style="flex:1;min-width:240px" aria-label="Enlace del servicio PDV" placeholder="https://tu-servicio.onrender.com">
+      <button id="btnConnectNow" class="btn-primary">Conectar</button>
+      <button id="btnRunDiag">Ver estado</button>
+    </div>
+    <div class="preset-row">
+      <button class="preset-pill" data-preset="ORIGIN">Este servicio</button>
+      <button class="preset-pill" data-preset="LOCAL">Localhost :3000</button>
+      <a id="openService" hidden target="_blank" rel="noopener">Abrir el tablero del servicio ↗</a>
+    </div>
+    <pre id="diagBox" class="mono" style="margin:8px 0 0;font-size:11px;color:var(--demo-soft-rose);white-space:pre-wrap;max-height:130px;overflow:auto"></pre>
+  </div>
+
+  <div id="errBanner" class="dismiss-banner">
+    <span id="errBannerTxt"></span>
+    <button id="btnCloseErr" class="banner-close" title="Cerrar error">✕</button>
+  </div>
+</section>
+
+<main class="bento-grid" id="dashboard" aria-busy="true">
+  <div class="hud-card col-3">
+    <div class="kpi-top"><span class="kpi-lbl">PDV Acumulado</span><svg class="px-ic"><use href="#px-trophy"/></svg></div>
+    <div class="kpi-num mono" id="k1">—</div>
+    <div class="kpi-meta"><span class="delta-tag" id="y1">—</span><span id="m1">—</span></div>
+    <div class="seg-bar" style="--bar-c:var(--demo-coral)"><i id="b1"></i></div>
+  </div>
+
+  <div class="hud-card col-3">
+    <div class="kpi-top"><span class="kpi-lbl">Gestores activos</span><svg class="px-ic"><use href="#px-trophy"/></svg></div>
+    <div class="kpi-num mono" id="k2">—</div>
+    <div class="kpi-meta"><span id="s2">—</span><span id="m2">—</span></div>
+    <div class="seg-bar" style="--bar-c:var(--demo-lavender)"><i id="b2"></i></div>
+  </div>
+
+  <div class="hud-card col-3">
+    <div class="kpi-top"><span class="kpi-lbl">Órdenes evaluadas · F. registro</span><svg class="px-ic"><use href="#px-box"/></svg></div>
+    <div class="kpi-num mono" id="k3">—</div>
+    <div class="kpi-meta"><span class="delta-tag" id="y3">—</span><span id="s3">—</span></div>
+    <div class="seg-bar" style="--bar-c:var(--demo-coral)"><i id="b3"></i></div>
+  </div>
+
+  <div class="hud-card col-3">
+    <div class="kpi-top"><span class="kpi-lbl">PDV promedio por orden</span><svg class="px-ic"><use href="#px-truck"/></svg></div>
+    <div class="kpi-num mono" id="k4">—</div>
+    <div class="kpi-meta"><span id="s4">—</span><span id="m4">—</span></div>
+    <div class="seg-bar" style="--bar-c:var(--demo-lavender)"><i id="b4"></i></div>
+  </div>
+
+  <div class="hud-card col-3">
+    <div class="kpi-top"><span class="kpi-lbl">Mediana mensual / semanal</span><svg class="px-ic"><use href="#px-chart"/></svg></div>
+    <div class="kpi-num mono" id="k5">—</div>
+    <div class="kpi-meta"><span id="s5">—</span><span id="m5">—</span></div>
+    <div class="seg-bar" style="--bar-c:var(--demo-coral)"><i id="b5"></i></div>
+  </div>
+
+  <div class="hud-card col-3">
+    <div class="kpi-top"><span class="kpi-lbl">Producto con mayor PDV</span><svg class="px-ic"><use href="#px-clipboard"/></svg></div>
+    <div class="kpi-num sm" id="k6">—</div>
+    <div class="kpi-meta"><span id="s6">—</span><span id="m6">—</span></div>
+    <div class="seg-bar" style="--bar-c:var(--demo-lavender)"><i id="b6"></i></div>
+  </div>
+
+  <div class="hud-card col-3">
+    <div class="kpi-top"><span class="kpi-lbl">Órdenes CD · campo informado</span><svg class="px-ic"><use href="#px-truck"/></svg></div>
+    <div class="kpi-num mono" id="k7">—</div>
+    <div class="kpi-meta"><span id="s7">—</span><span id="m7">—</span></div>
+    <div class="seg-bar" style="--bar-c:var(--demo-coral)"><i id="b7"></i></div>
+  </div>
+
+  <div class="hud-card col-3">
+    <div class="kpi-top"><span class="kpi-lbl">Concentración Top 5 gestores</span><svg class="px-ic"><use href="#px-chart"/></svg></div>
+    <div class="kpi-num mono" id="k8">—</div>
+    <div class="kpi-meta"><span id="s8">—</span><span id="m8">—</span></div>
+    <div class="seg-bar" style="--bar-c:var(--demo-lavender)"><i id="b8"></i></div>
+  </div>
+
+  <div class="hud-card col-6">
+    <div class="kpi-top"><span class="kpi-lbl">Cobertura de tarifas SUR</span></div>
+    <div class="kpi-num mono" id="coverage">—</div>
+    <div class="kpi-meta"><span id="coverageInfo">—</span></div>
+  </div>
+  <div class="hud-card col-6">
+    <div class="kpi-top"><span class="kpi-lbl">Órdenes con consulta técnica</span></div>
+    <div class="kpi-num mono" id="consulted">—</div>
+    <div class="kpi-meta"><span id="consultedInfo">—</span></div>
+  </div>
+
+  <div class="hud-card col-12">
+    <div class="card-head">
+      <span class="card-title"><svg class="px-ic"><use href="#px-globe"/></svg>Corredores Logísticos DEMO (Sedes Operativas)</span>
+      <span id="corridorTag" class="tag-pill">Clic en una sede para filtrar</span>
+    </div>
+    <div class="corridor-strip" id="corridorGrid"></div>
+  </div>
+
+  <div class="hud-card col-12">
+    <div class="card-head">
+      <span class="card-title"><svg class="px-ic"><use href="#px-chart"/></svg>PDV del periodo vs. año anterior · <span id="yTag"></span></span>
+      <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+        <button class="chip-btn active" data-gran="AUTO">Auto</button>
+        <button class="chip-btn" data-gran="DAY">Por Día</button>
+        <button class="chip-btn" data-gran="MONTH">Por Mes</button>
+        <span class="tag-pill" id="umbralBadge">Umbral mensual</span>
+        <button class="selection-chip" id="btnClearMonth" type="button">Quitar filtro de fecha</button>
+      </div>
+    </div>
+    <div class="trend-layout"><div class="product-panel"><div class="kpi-lbl">Top 5 productos por PDV</div><div id="productTiles" class="product-tiles"></div></div><div class="chart-wrap"><canvas id="cYoy" aria-label="PDV mensual y variación interanual" role="img"></canvas></div></div><label class="detail-picker">Detalle del periodo <select id="periodPick"><option value="">Todo el rango</option></select></label>
+  </div>
+
+  <div class="hud-card col-6">
+    <div class="card-head">
+      <span class="card-title"><svg class="px-ic"><use href="#px-trophy"/></svg>Ranking PDV por gestor · más de 100 PDV</span>
+      <span class="tag-pill" id="gestorMetaTag">Selecciona un gestor</span>
+    </div>
+    <div class="manager-list" id="cGestPdv" aria-label="Gestores con más de 100 PDV"></div>
+  </div>
+
+  <div class="hud-card col-6">
+    <div class="card-head">
+      <span class="card-title"><svg class="px-ic"><use href="#px-chart"/></svg>N° órdenes por gestor</span>
+      <span class="tag-pill">Clic para filtrar · clic otra vez para limpiar</span>
+    </div>
+    <div class="manager-list" id="cGestOrders"></div>
+  </div>
+
+  <div class="hud-card col-6">
+    <div class="card-head">
+      <span class="card-title"><svg class="px-ic"><use href="#px-box"/></svg>PDV y Meta por Tipo de Producto <span class="tag-pill" id="prodFilterTag">Todos</span></span>
+      <span style="font-size:11px;color:var(--tx-sec)">Meta DAX activa en <strong>CENTRO + EXPO</strong></span>
+    </div>
+    <div class="table-box" style="max-height:285px">
+      <table>
+        <thead>
+          <tr>
+            <th>Tipo de Producto</th>
+            <th style="text-align:right">Órdenes</th>
+            <th style="text-align:right">PDV Acumulado</th>
+            <th style="text-align:right">% Part.</th>
+            <th style="text-align:right">PDV/Ord</th>
+            <th style="text-align:right">Meta Tipo Prod.</th>
+          </tr>
+        </thead>
+        <tbody id="prodTbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="hud-card col-6">
+    <div class="card-head">
+      <span class="card-title"><svg class="px-ic"><use href="#px-clipboard"/></svg>Matriz Logística por Cliente Final <span class="tag-pill" id="clientCountBadge">—</span></span>
+      <span style="font-size:11px;color:var(--tx-sec)">Órdenes CD (transporte) y Consultas Técnicas</span>
+    </div>
+    <div class="table-box" style="max-height:285px">
+      <table>
+        <thead>
+          <tr>
+            <th>Cliente Final</th>
+            <th style="text-align:right">Órdenes</th>
+            <th style="text-align:right">CD</th>
+            <th style="text-align:right">TEUs</th>
+            <th style="text-align:right">Cons.</th>
+            <th style="text-align:right">PDV Acumulado</th>
+            <th style="text-align:right">PDV %</th>
+          </tr>
+        </thead>
+        <tbody id="clientTbody"></tbody>
+      </table>
+    </div>
+  </div>
+
+  <div class="hud-card col-12">
+    <div class="card-head">
+      <span class="card-title"><svg class="px-ic"><use href="#px-truck"/></svg>Trazabilidad Operativa de Órdenes <span class="tag-pill" id="rowCountBadge">—</span> <span class="tag-pill" id="detailMonthBadge">Todo el rango</span></span>
+      <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <input id="qSearch" placeholder="Buscar orden, cliente, gestor o canal…">
+        <span style="font-size:11px;color:var(--tx-sec)"><span class="cliente_demo-mark">★</span> CLIENTE_DEMO IMPO (reparto equitativo entre gestores asignados)</span>
+      </div>
+    </div>
+    <div class="table-box">
+      <table>
+        <thead>
+          <tr>
+            <th>Orden</th>
+            <th>Fch. Registro</th>
+            <th>Gestor PDV</th>
+            <th>Cliente Final</th>
+            <th>Sede</th>
+            <th>Régimen</th>
+            <th>Tipo Producto</th>
+            <th>Canal</th>
+            <th>Fórmula (Cant × Tarifa + Transp + Cons)</th>
+            <th style="text-align:right">PDV</th>
+          </tr>
+        </thead>
+        <tbody id="orderTbody"></tbody>
+      </table>
+    </div>
+    <div class="table-pagination">
+      <span id="orderPageInfo">0 filas</span>
+      <button id="btnPrevOrders" type="button">Anterior</button>
+      <button id="btnNextOrders" type="button">Siguiente</button>
+    </div>
+  </div>
+</main>
+
+<div id="toastHost"></div>
+
+<script src="assets/app.js"></script>
+</body>
+</html>
